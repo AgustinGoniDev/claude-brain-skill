@@ -54,11 +54,15 @@ Tenés dos opciones según si querés usarlo solo en un proyecto o en todos:
 
 ```bash
 # Para un proyecto específico (ejecutá esto dentro del directorio de tu proyecto)
-git clone https://github.com/AgustinGoniDev/claude-brain-skill .agents/skills/claude-brain
+git clone https://github.com/AgustinGoniDev/claude-brain-skill .claude/skills/claude-brain
 
 # Para uso global (disponible en todos tus proyectos)
 git clone https://github.com/AgustinGoniDev/claude-brain-skill ~/.claude/skills/claude-brain
 ```
+
+> **La carpeta es `.claude/skills/`, no `.agents/skills/`.** Claude Code busca las skills ahí y sólo
+> ahí. Si la ponés en otro lado, el comando no aparece y no hay ningún mensaje de error que te lo
+> explique.
 
 ### Paso 2 — Ejecutá el skill desde Claude Code
 
@@ -70,7 +74,9 @@ Abrí Claude Code en tu proyecto y ejecutá:
 
 Claude te va a hacer las preguntas de configuración (puede hacerlas todas juntas) y va a generar toda la estructura automáticamente.
 
-> Si el comando `/claude-brain` no aparece, verificá que el skill esté en la carpeta correcta: `.agents/skills/claude-brain/` (para el proyecto) o `~/.claude/skills/claude-brain/` (global).
+> Si el comando `/claude-brain` no aparece, verificá que el skill esté en la carpeta correcta:
+> `.claude/skills/claude-brain/` (para el proyecto) o `~/.claude/skills/claude-brain/` (global).
+> Y que adentro esté el `SKILL.md`, no una carpeta más de por medio.
 
 ## Qué pasa cuando lo ejecutás
 
