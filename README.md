@@ -12,10 +12,19 @@ brain/                        ← directorio de la wiki (el nombre es configurab
 ├── index.md                  ← catálogo denso de nodos (cursor del LLM)
 ├── log.md                    ← bitácora append-only de operaciones
 ├── sources.md                ← registro de fuentes externas
+├── contexto/                 ← qué ES tu negocio (se llena en el onboarding)
 └── sessions/                 ← un archivo markdown por sesión
 .claude/commands/brain.md     ← slash command /brain
 .vscode/settings.json         ← configuración de wikilinks para Foam
 ```
+
+**Y no queda vacía.** El onboarding termina con una entrevista corta sobre tu negocio, y con eso
+escribe los primeros archivos en `contexto/`. Antes de cerrar, la skill le hace una pregunta a la
+wiki y te muestra la respuesta, para que veas que funciona.
+
+La diferencia entre las dos carpetas es la que ordena todo lo demás: **`sessions/` registra lo que
+pasó, `contexto/` describe lo que tu negocio es.** Lo primero crece cada semana; lo segundo cambia
+poco y se lee siempre.
 
 La wiki es mantenida por Claude a través de tres operaciones:
 
@@ -30,9 +39,12 @@ La wiki es mantenida por Claude a través de tres operaciones:
 Antes de instalar, asegurate de tener:
 
 - **[Claude Code](https://claude.ai/code)** — la CLI de Anthropic. Es el entorno donde se ejecutan los skills y slash commands. Sin esto, nada funciona.
-- **[Foam para VSCode](https://marketplace.visualstudio.com/items?itemName=foam.foam-vscode)** — extensión opcional pero muy recomendada si querés ver el grafo visual de tu wiki (ver más abajo).
-- **Notion MCP** — solo si vas a usar Notion como fuente de verdad (ver sección de configuración).
-- **Git** — Solo si queres clonar el repositorio del skill.
+- **Git** — para clonar el repositorio del skill.
+
+Nada más. Opcionales, para después:
+
+- **[Foam para VSCode](https://marketplace.visualstudio.com/items?itemName=foam.foam-vscode)** — si querés ver el grafo visual de tu wiki (ver más abajo).
+- **Notion MCP** — solo si querés usar Notion como fuente de verdad. La skill lo detecta si ya lo tenés; si no, arranca standalone y funciona igual.
 
 ## Cómo instalar
 
@@ -42,10 +54,10 @@ Tenés dos opciones según si querés usarlo solo en un proyecto o en todos:
 
 ```bash
 # Para un proyecto específico (ejecutá esto dentro del directorio de tu proyecto)
-git clone https://github.com/AgustinGoniDev/claude-brain .agents/skills/claude-brain
+git clone https://github.com/AgustinGoniDev/claude-brain-skill .agents/skills/claude-brain
 
 # Para uso global (disponible en todos tus proyectos)
-git clone https://github.com/AgustinGoniDev/claude-brain ~/.claude/skills/claude-brain
+git clone https://github.com/AgustinGoniDev/claude-brain-skill ~/.claude/skills/claude-brain
 ```
 
 ### Paso 2 — Ejecutá el skill desde Claude Code
@@ -60,35 +72,54 @@ Claude te va a hacer las preguntas de configuración (puede hacerlas todas junta
 
 > Si el comando `/claude-brain` no aparece, verificá que el skill esté en la carpeta correcta: `.agents/skills/claude-brain/` (para el proyecto) o `~/.claude/skills/claude-brain/` (global).
 
-## Preguntas de configuración
+## Qué pasa cuando lo ejecutás
 
-Al ejecutar `/claude-brain`, Claude te pregunta lo siguiente:
+El onboarding son cuatro pasos y lleva alrededor de quince minutos.
 
-### 1. Nombre del directorio de la wiki
-Cómo llamar a la carpeta principal. Por defecto es `brain`, pero podés usar `cerebro`, `wiki`, `knowledge`, `memoria`, etc.
+### 1 — Mira tu proyecto y te hace dos preguntas
 
-### 2. Nombre del slash command
-El comando que vas a usar para operar la wiki. Por defecto es igual al nombre del directorio. Por ejemplo, si elegís `cerebro`, el comando quedaría `/cerebro ingest`.
+Casi todo lo que necesita para armar la wiki está en tu proyecto, así que lo detecta en vez de
+preguntártelo: el idioma, si ya tenés Notion conectado, qué material escrito tenés dado vueltas, y
+si hay notas viejas que valga la pena migrar.
 
-### 3. Nombre del proyecto
-Se usa en la descripción interna del comando. Puede ser el nombre de tu empresa, equipo o producto.
+Lo único que te pregunta es lo que no puede adivinar:
 
-### 4. Idioma del contenido
-El idioma en el que Claude va a escribir los nodos. Las opciones son Español, English u otro (en ese caso definís los nombres de las secciones vos). Esto afecta los encabezados internos de cada nodo (Contexto, Decisiones, Pendientes, etc.).
+- **Cómo se llama tu proyecto o negocio**
+- **Cuáles son tus áreas de trabajo** — y te propone a partir de lo que encontró
 
-### 5. Áreas del proyecto
-Las categorías de trabajo de tu equipo. Por ejemplo: `marketing, ops, dev, research, product`. Se usan como secciones en el índice y como valores del campo `area` en el frontmatter de cada nodo.
+El nombre de la carpeta y del comando salen por default (`brain`, o `cerebro` si escribís en
+español). Si no te gustan, lo decís y los cambia.
 
-### 6. Backend de fuente de verdad
-De dónde viene el conocimiento del proyecto:
+> Si no tenés Notion ni ninguna otra herramienta conectada, arranca standalone. Funciona completa
+> así, y conectar una fuente externa es un paso que podés dar después.
 
-- **Notion** — la wiki guarda punteros a páginas de Notion con IDs cortos. Claude hace fetch del contenido actualizado vía MCP cuando lo necesita. Requiere el MCP de Notion configurado en `.mcp.json`.
-- **Archivos locales** — la fuente de verdad son archivos dentro del mismo repositorio. Claude los lee directamente con Read.
-- **Otra herramienta** — Confluence, Linear, Airtable, etc. Describís cómo funciona y Claude adapta las instrucciones.
-- **Ninguna** — wiki standalone, sin fuente externa. Claude responde solo desde lo que hay en los nodos.
+### 2 — Genera la estructura
 
-### 7. Sesiones históricas
-Si tenés logs, notas o changelogs de sesiones anteriores para migrar, Claude genera una nota de inmutabilidad en el esquema. Después podés migrar esos archivos manualmente agregándoles el frontmatter YAML correspondiente.
+Los archivos de la wiki, el slash command y la configuración de Foam. Los vas viendo aparecer.
+
+### 3 — Te entrevista sobre tu negocio
+
+Acá es donde la wiki deja de estar vacía. Cuatro áreas, una pregunta por vez, y **un archivo escrito
+al cerrar cada una**:
+
+| Área | Produce |
+|------|---------|
+| Qué hace el negocio | `contexto/que-hacemos.md` |
+| Quién compra | `contexto/cliente.md` |
+| Cómo se trabaja | `contexto/procesos.md` |
+| Cómo se escribe y qué no se dice | `contexto/voz.md` |
+
+**Si ya tenés material escrito** —un README, documentos, notas— los lee antes de la primera pregunta
+y no te vuelve a preguntar lo que ahí ya está contestado. Nada entra a la wiki sin que lo apruebes.
+
+**"No sé" es una respuesta válida.** Queda anotado como abierto y sigue. Y podés cortar en cualquier
+área: tres archivos honestos sirven más que cuatro rellenados.
+
+### 4 — Lo prueba y te lo muestra
+
+Antes de cerrar le hace una pregunta a la wiki y te muestra la respuesta, para que veas que
+efectivamente sabe algo de tu negocio. Después te dice qué sabe, **qué no sabe**, y un solo próximo
+paso.
 
 ## Cómo funciona
 

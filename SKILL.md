@@ -2,11 +2,14 @@
 name: claude-brain
 description: >
   Instala un LLM Wiki (knowledge base markdown interconectado, estilo Carpati/Obsidian)
-  en cualquier proyecto. Genera la carpeta del wiki con schema operativo, índice, bitácora
-  y registro de fuentes, más el slash command (ingest | query | lint) y la configuración
-  de Foam para VSCode. Usá este skill cuando el usuario diga "instalá el cerebro",
-  "quiero un wiki LLM", "configurá el sistema de memoria", "armá el brain", "montá el
-  knowledge base", o cuando pida un sistema de conocimiento acumulativo mantenido por Claude.
+  en cualquier proyecto y lo puebla con el contexto del negocio mediante una entrevista
+  corta. Genera la carpeta del wiki con schema operativo, índice, bitácora y registro de
+  fuentes, más el slash command (ingest | query | lint) y la configuración de Foam para
+  VSCode; después entrevista al usuario sobre su negocio y escribe los documentos de
+  contexto. Usá este skill cuando el usuario diga "instalá el cerebro", "quiero un wiki
+  LLM", "configurá el sistema de memoria", "armá el brain", "montá el knowledge base",
+  "cargá el contexto de mi negocio", o cuando pida un sistema de conocimiento acumulativo
+  mantenido por Claude.
 ---
 
 # claude-brain
@@ -22,72 +25,86 @@ bitácora append-only y registro de fuentes externas.
 
 ---
 
-## Fase 1: Recolección de contexto
+## Fase 1: Mirar el proyecto y preguntar sólo lo que falta
 
-**Antes de crear ningún archivo**, hacé las siguientes preguntas al usuario. No asumas respuestas — necesitás todas para generar correctamente.
+**Antes de la primera pregunta, mirá el proyecto.** La mayoría de lo que hace falta para generar
+está ahí y no hay por qué preguntarlo.
 
-Podés hacer las preguntas en un solo bloque conversacional (no es necesario esperar respuesta una por una salvo que una respuesta cambie drásticamente lo que necesitás preguntar después).
+Cada pregunta que hacés es una decisión que le pedís al usuario cuando todavía no sabe qué está
+comprando. Preguntá dos, no siete.
 
-### Preguntas requeridas
+### Lo que se detecta
 
-**1. Nombre del wiki (directorio)**
-> "¿Cómo querés llamar al directorio del wiki? (default: `brain`, alternativas: `cerebro`, `wiki`, `knowledge`, `memoria`)"
+| Qué | Cómo | Qué hacer con eso |
+|---|---|---|
+| **Idioma** | El de la conversación en curso | Usarlo. No preguntar |
+| **Backend** | ¿Hay MCP de Notion en `.mcp.json`? | Si lo hay, proponerlo en una línea. Si no, standalone |
+| **Material existente** | `README`, `docs/`, notas sueltas en la raíz | Guardarlo para la Fase 3. **No leerlo todavía** |
+| **Sesiones históricas** | Logs, changelogs, carpetas de notas fechadas | Si aparecen candidatos, ofrecerlo. Si no, **ni mencionarlo** |
 
-**2. Nombre del slash command**
-> "¿Cómo querés llamar al slash command? (default: igual al nombre del wiki)"
-> Si el usuario elige `cerebro` como nombre del wiki, sugerí `memoria` como comando — es el patrón que usamos en AustralisAI.
+**Cómo se propone el backend detectado**, en una línea y con salida:
 
-**3. Nombre del proyecto**
-> "¿Cómo se llama tu proyecto u organización? (se usa en la descripción del comando)"
+> "Vi que tenés Notion conectado. ¿Lo uso como fuente de verdad o arrancamos standalone?"
 
-**4. Idioma del contenido de los nodos**
-> "¿En qué idioma vas a escribir el contenido del wiki?"
-> Opciones: Español / English / Otro (que especifique)
+Si no hay nada detectado, **no preguntes**: standalone es el default correcto y se puede conectar
+después.
 
-Según el idioma, las secciones de cada nodo se llaman diferente:
+> **Por qué standalone por default:** una wiki sin fuente externa funciona completa desde el minuto
+> uno. Conectar Notion agrega valor pero también agrega un MCP que configurar, IDs que cargar y una
+> forma nueva de que algo falle. No es una decisión para el minuto dos de un onboarding.
+
+### Las dos preguntas
+
+**1. Nombre del proyecto**
+> "¿Cómo se llama tu proyecto o tu negocio?"
+
+Es lo único que no se puede inferir de ninguna manera.
+
+**2. Áreas de trabajo**
+> "¿Cuáles son tus áreas de trabajo?"
+
+**Sugerí a partir de lo que detectaste** en vez de preguntar en abstracto. Si el proyecto tiene
+carpetas que parecen áreas, proponelas. Si no hay señal, ofrecé una sola área para empezar y aclarar
+que se agregan después: arrancar con `general` y crecer es mejor que inventar seis categorías vacías.
+
+### Lo que se resuelve solo
+
+| Variable | Default |
+|---|---|
+| Directorio del wiki | `brain`, o `cerebro` si el idioma es español |
+| Nombre del comando | Igual al directorio |
+
+Decilo al pasar, no lo preguntes: *"te la armo en `cerebro/`, con el comando `/cerebro`"*. Si al
+usuario no le gusta, lo dice — y ahí sí cambialo.
+
+### Secciones según idioma
+
 - Español: Contexto, Decisiones, Output, Pendiente, Cross-refs, Fuentes
 - English: Context, Decisions, Output, Pending, Cross-refs, Sources
-- Otro: el usuario define los nombres
-
-**5. Áreas del proyecto**
-> "¿Cuáles son las áreas de tu proyecto? Listá las que necesitás (ej: marketing, ops, dev, research, product)."
-> Estas se convierten en el enum `area` del frontmatter y en secciones del índice.
-
-**6. Backend de fuente de verdad**
-> "¿Qué herramienta usás como fuente de verdad del conocimiento del proyecto?"
-> - **A — Notion**: el wiki guarda punteros con IDs cortos; Claude hace fetch vía MCP cuando necesita contenido fresco
-> - **B — Archivos locales**: la fuente de verdad son archivos en el mismo repo (docs, specs, etc.)
-> - **C — Otra herramienta**: especificá cuál (Confluence, Linear, Airtable, etc.) y qué instrucciones debería seguir Claude
-> - **D — Ninguno**: wiki standalone, sin fuente externa
-
-**7. ¿Tenés sesiones históricas para migrar?**
-> "¿Hay archivos de sesiones anteriores (logs, notas, changelogs) que querés migrar al wiki?"
-> - Sí → generamos una nota de inmutabilidad en el schema y podés migrar manualmente después
-> - No → el wiki arranca limpio
+- Otro: adaptar manteniendo el mismo orden y función
 
 ---
 
 ## Fase 2: Generación de archivos
 
-Con todas las respuestas, generá los siguientes archivos usando los templates de `references/`.
+Con lo detectado y lo preguntado, generá los siguientes archivos usando los templates de
+`references/`.
 
 ### Variables a resolver antes de generar
 
-Definí internamente estas variables según las respuestas:
-
 ```
-WIKI_DIR        = respuesta Q1 (ej: "brain")
-COMMAND_NAME    = respuesta Q2 (ej: "brain" o "memoria")
-PROJECT_NAME    = respuesta Q3 (ej: "Acme Corp")
-AREA_ENUM       = areas separadas por " | " (ej: "marketing | ops | dev")
+WIKI_DIR        = default: "brain" ("cerebro" si el idioma es español)
+COMMAND_NAME    = igual a WIKI_DIR
+PROJECT_NAME    = pregunta 1
+AREA_ENUM       = pregunta 2, separadas por " | " (ej: "marketing | ops | dev")
 SECTION_CONTEXT     = "Contexto" | "Context" | custom
 SECTION_DECISIONS   = "Decisiones" | "Decisions" | custom
 SECTION_OUTPUT      = "Output" (igual en todos los idiomas)
 SECTION_PENDING     = "Pendiente" | "Pending" | custom
 SECTION_CROSS_REFS  = "Cross-refs" (igual en todos los idiomas)
 SECTION_SOURCES     = "Fuentes" | "Sources" | custom
-BACKEND_TYPE    = A | B | C | D
-HAS_LEGACY      = true | false
+BACKEND_TYPE    = detectado en Fase 1. Sin señal → D (standalone)
+HAS_LEGACY      = detectado en Fase 1. Sin candidatos → false
 ```
 
 ### Archivos a crear
@@ -141,6 +158,14 @@ Generá directamente (no hay template separado):
 
 **Last updated:** <FECHA DE HOY>
 **Total nodes:** 0 sessions | 0 concepts | 0 ADRs
+
+---
+
+## Contexto del negocio
+
+> Lo que el sistema sabe del negocio. Se lee antes de producir cualquier cosa.
+
+*(vacío — se puebla con la captura de la Fase 3)*
 
 ---
 
@@ -205,6 +230,14 @@ Archivo vacío para que git trackee el directorio vacío:
 ```
 *(archivo completamente vacío)*
 
+#### 5b. `<WIKI_DIR>/contexto/.gitkeep`
+
+Igual: archivo vacío. Acá van los documentos que describen el negocio, que se escriben en la Fase 3.
+
+**Por qué está separado de `sessions/`:** las sesiones registran lo que pasó; el contexto describe
+lo que el negocio **es**. Lo primero crece todas las semanas, lo segundo cambia poco y se lee
+siempre. Mezclarlos hace que el sistema cargue novedades cuando necesita fundamentos.
+
 #### 6. `.claude/commands/<COMMAND_NAME>.md`
 
 Tomá el template de `references/brain-command.md` y reemplazá:
@@ -246,9 +279,72 @@ Paths a agregar al array:
 
 ---
 
-## Fase 3: Resumen de setup
+## Fase 3: Captura del contexto del negocio
 
-Después de crear todos los archivos, mostrá este resumen al usuario:
+El wiki ya está montado, pero **está vacío**: sabe cómo guardar información y no sabe nada del
+negocio. Un wiki sin contexto es un archivador.
+
+Esta fase lo puebla con una entrevista corta de cuatro áreas, que produce cuatro archivos en
+`<WIKI_DIR>/contexto/`.
+
+**Seguí `references/captura-contexto.md`.** Ahí está el guion completo: las preguntas de apertura,
+las repreguntas, qué se busca en cada área y cómo se escribe cada archivo.
+
+| # | Área | Produce |
+|---|---|---|
+| 1 | Qué hace el negocio | `que-hacemos.md` |
+| 2 | Quién compra | `cliente.md` |
+| 3 | Cómo se trabaja | `procesos.md` |
+| 4 | Cómo se escribe y qué no se dice | `voz.md` |
+
+**Las reglas que no se negocian:**
+
+- **Una pregunta por vez.** Preguntá, frená, esperá. Nunca una lista numerada.
+- **Un archivo escrito al cerrar cada área**, y decilo en voz alta. El usuario tiene que ver que
+  algo se construye mientras habla.
+- **Máximo una repregunta por área.** Es una primera pasada, no la versión definitiva.
+- **Nunca escribas algo que el usuario no haya dicho.** Los huecos se marcan `**Abierto:** ...`.
+- **Se puede cortar en cualquier área.** Mejor tres archivos honestos que cuatro rellenados.
+
+Al cerrar cada área, agregá la línea correspondiente a la sección **Contexto del negocio** de
+`<WIKI_DIR>/index.md`.
+
+**Si el usuario prefiere saltear esta fase**, decile en una línea que el wiki queda funcionando pero
+sin saber nada del negocio, y que puede correr la captura después. No insistas.
+
+---
+
+## Fase 4: Verificar y cerrar
+
+Antes del resumen, **probala**. Un onboarding que no verifica nada deja al usuario descubriendo los
+problemas solo, tres días después.
+
+### 1. Que la wiki responda
+
+Hacele a la wiki recién sembrada una pregunta que sólo pueda contestar desde `contexto/`:
+
+> ¿Quiénes somos y qué hacemos?
+
+Seguí las reglas de query del esquema y **mostrale la respuesta**. Si contesta con el negocio del
+usuario, el contexto entró. Si contesta genérico o dice que no sabe, algo falló en la Fase 3:
+decilo y ofrecé rehacer el área que falta.
+
+Es el momento en que el usuario entiende qué acaba de instalar. No lo saltees.
+
+### 2. Que no haya quedado nada a medias
+
+Chequeá, sin anunciarlo como una lista de tareas:
+
+- **Ningún `{{PLACEHOLDER}}`** sin reemplazar en los archivos generados
+- **El índice refleja lo que existe** — cada archivo de `contexto/` tiene su línea
+- **El slash command está donde corresponde** — `.claude/commands/<COMMAND_NAME>.md`
+
+Si algo falta, arreglalo antes de mostrar el resumen. Si no se puede arreglar, decilo con todas las
+letras en el resumen: un onboarding que reporta éxito sobre algo roto es peor que uno que falla.
+
+### 3. El resumen
+
+Mostrá esto al usuario:
 
 ```
 ## claude-brain instalado
@@ -258,12 +354,21 @@ Comando: /<COMMAND_NAME> (ingest | query | lint)
 
 ### Archivos generados
 <WIKI_DIR>/CLAUDE.md          ← abrí este para ver las reglas del wiki
-<WIKI_DIR>/index.md           ← catálogo de nodos (vacío por ahora)
+<WIKI_DIR>/index.md           ← catálogo de nodos
 <WIKI_DIR>/log.md             ← bitácora de operaciones
 <WIKI_DIR>/sources.md         ← registro de fuentes externas
-<WIKI_DIR>/sessions/          ← acá van a vivir los nodos
+<WIKI_DIR>/contexto/          ← lo que el sistema sabe de tu negocio
+<WIKI_DIR>/sessions/          ← acá van a vivir los nodos de sesión
 .claude/commands/<COMMAND_NAME>.md  ← slash command instalado
 .vscode/settings.json         ← configuración Foam (creado o actualizado)
+
+### Lo que el sistema sabe de tu negocio
+<una línea por cada archivo escrito en la Fase 3, con lo que cubre>
+<si alguna área quedó pendiente, decilo acá en una línea>
+
+### Probalo ahora
+Preguntale al sistema "¿quiénes somos y qué hacemos?" y fijate si responde con
+tu negocio. Si responde genérico, falta contexto.
 
 ### Próximos pasos
 1. Instalar la extensión Foam en VSCode (si no la tenés):

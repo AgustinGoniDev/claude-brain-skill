@@ -65,16 +65,19 @@ lo que pasó en ESTA conversación.
 Objetivo: responder una pregunta usando el wiki como base, con citations verificables.
 
 1. Leé `{{WIKI_DIR}}/CLAUDE.md` y `{{WIKI_DIR}}/index.md` completos.
-2. De los one-liners del índice, seleccioná 1-5 nodos candidatos para la pregunta.
+2. **Si la pregunta es sobre el negocio** — qué hace, a quién le vende, cómo trabaja,
+   cómo escribe — leé primero los archivos de `{{WIKI_DIR}}/contexto/`. Ahí está la
+   respuesta, no en las sesiones.
+3. De los one-liners del índice, seleccioná 1-5 nodos candidatos entre las sesiones.
    Si ninguno parece relevante, decilo y sugerí ampliar la búsqueda.
-3. Leé esos nodos completos.
-4. {{BACKEND_QUERY_STEP}}
-5. Sintetizá respuesta en 2-5 párrafos. Citations usando wikilinks:
+4. Leé esos nodos completos.
+5. {{BACKEND_QUERY_STEP}}
+6. Sintetizá respuesta en 2-5 párrafos. Citations usando wikilinks:
    `[[slug-del-nodo]]`.
    **NO uses markdown links** `[texto](ruta)` para nodos del wiki.
-6. Si detectás un gap (cross-ref obvio faltante, concepto en 3+ nodos sin nodo propio),
+7. Si detectás un gap (cross-ref obvio faltante, concepto en 3+ nodos sin nodo propio),
    NO lo arreglés — reportalo al final como "Sugerencia para `/{{COMMAND_NAME}} lint`".
-7. Si no hay info suficiente en el wiki, decilo explícitamente. **No inventes** ni
+8. Si no hay info suficiente en el wiki, decilo explícitamente. **No inventes** ni
    extrapoles más allá de lo que dicen los nodos.
 
 ---
@@ -83,7 +86,8 @@ Objetivo: responder una pregunta usando el wiki como base, con citations verific
 
 Objetivo: reportar el estado de salud del wiki **SIN modificar archivos**.
 
-1. Leé `{{WIKI_DIR}}/CLAUDE.md`, `{{WIKI_DIR}}/index.md` y **todos** los archivos en `{{WIKI_DIR}}/sessions/`.
+1. Leé `{{WIKI_DIR}}/CLAUDE.md`, `{{WIKI_DIR}}/index.md` y **todos** los archivos en
+   `{{WIKI_DIR}}/contexto/` y `{{WIKI_DIR}}/sessions/`.
 2. Revisá cada categoría según las reglas de lint de `{{WIKI_DIR}}/CLAUDE.md`.
 3. Devolvé un reporte markdown estructurado:
 

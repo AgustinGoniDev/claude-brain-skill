@@ -11,15 +11,26 @@ por el comando `/{{COMMAND_NAME}}`. Seguí estas reglas al pie de la letra.
 - `index.md` — catálogo denso de nodos. Punto de entrada para cualquier query o ingest.
 - `log.md` — bitácora append-only de **operaciones sobre el wiki** (ingest, lint, rename, merge). No es el log de trabajo — eso vive en los nodos.
 - `sources.md` — registro de fuentes externas. Directorio, no cache de contenido.
+- `contexto/` — qué **es** este negocio. Se lee antes de producir cualquier cosa.
 - `sessions/` — nodos de sesión. Planos, un archivo por sesión.
 - `CLAUDE.md` — este archivo.
+
+**La diferencia entre `contexto/` y `sessions/`** es la que ordena todo lo demás: las sesiones
+registran lo que pasó, el contexto describe lo que el negocio es. Lo primero crece cada semana; lo
+segundo cambia poco y se lee siempre.
 
 ---
 
 ## Tipos de nodo
 
-Al arranque sólo existe **session**. Conceptos, ADRs, entidades y personas emergerán
-orgánicamente vía `lint` cuando el patrón se repita en 3+ nodos.
+Dos al arranque:
+
+- **contexto** — vive en `contexto/`. Lo escribe la captura del onboarding y se actualiza cuando el
+  negocio cambia, no cuando pasa algo.
+- **session** — vive en `sessions/`. Uno por sesión de trabajo.
+
+Conceptos, ADRs, entidades y personas emergerán orgánicamente vía `lint` cuando el patrón se repita
+en 3+ nodos.
 
 **NO** crear nodos de otros tipos preventivamente.
 
@@ -129,12 +140,14 @@ Cuando se invoca `/{{COMMAND_NAME}} ingest`:
 Cuando se invoca `/{{COMMAND_NAME}} query <pregunta>`:
 
 1. Leer `{{WIKI_DIR}}/CLAUDE.md` y `{{WIKI_DIR}}/index.md` completos.
-2. De los one-liners del índice, seleccionar 1-5 nodos candidatos.
-3. Leer esos nodos completos.
-4. {{BACKEND_QUERY_RULE}}
-5. Sintetizar respuesta en 2-5 párrafos con citations usando wikilinks: `[[slug-del-nodo]]`. **NO usar markdown links** para nodos del wiki.
-6. Si detectás un gap (cross-ref obvio faltante, concepto en 3+ nodos sin nodo propio), NO arreglarlo — reportarlo al final como "Sugerencia para `/{{COMMAND_NAME}} lint`".
-7. Si no hay info suficiente, decirlo explícitamente. **No inventar ni extrapolar** más allá de lo que dicen los nodos.
+2. **Si la pregunta es sobre el negocio** — qué hace, a quién le vende, cómo trabaja, cómo escribe —
+   la respuesta está en `contexto/`. Leer esos archivos primero.
+3. De los one-liners del índice, seleccionar 1-5 nodos candidatos entre las sesiones.
+4. Leer esos nodos completos.
+5. {{BACKEND_QUERY_RULE}}
+6. Sintetizar respuesta en 2-5 párrafos con citations usando wikilinks: `[[slug-del-nodo]]`. **NO usar markdown links** para nodos del wiki.
+7. Si detectás un gap (cross-ref obvio faltante, concepto en 3+ nodos sin nodo propio), NO arreglarlo — reportarlo al final como "Sugerencia para `/{{COMMAND_NAME}} lint`".
+8. Si no hay info suficiente, decirlo explícitamente. **No inventar ni extrapolar** más allá de lo que dicen los nodos.
 
 ---
 
@@ -142,16 +155,21 @@ Cuando se invoca `/{{COMMAND_NAME}} query <pregunta>`:
 
 Cuando se invoca `/{{COMMAND_NAME}} lint`:
 
-1. Leer `{{WIKI_DIR}}/CLAUDE.md`, `{{WIKI_DIR}}/index.md` y **todos** los archivos en `{{WIKI_DIR}}/sessions/`.
+1. Leer `{{WIKI_DIR}}/CLAUDE.md`, `{{WIKI_DIR}}/index.md` y **todos** los archivos en
+   `{{WIKI_DIR}}/contexto/` y `{{WIKI_DIR}}/sessions/`.
 2. Revisar estas categorías:
    - **Orphan nodes**: nodos sin inbound wikilinks desde otros nodos ni desde `index.md`.
-   - **Broken wikilinks**: `[[slug]]` que no resuelve a ningún archivo en `sessions/`.
+     **Los archivos de `contexto/` no son huérfanos aunque nadie los enlace** — son la base que se
+     lee siempre, no nodos que dependan de estar conectados.
+   - **Broken wikilinks**: `[[slug]]` que no resuelve a ningún archivo en `contexto/` ni en `sessions/`.
+   - **Contexto incompleto**: áreas del negocio sin archivo en `contexto/`, o archivos con
+     `**Abierto:**` sin resolver. Reportar como recordatorio, no como error.
    - **Stale claims**: fechas de pendientes que ya pasaron.
    - **Missing cross-refs**: pares con alto solape de tags o misma entidad sin wikilink entre sí.
    - **Conceptos emergentes**: términos que aparecen en 3+ nodos sin nodo propio. Reportar como candidatos, **no crear**.
    - **Contradicciones**: decisiones opuestas sin `superseded_by`.
    - **Frontmatter inválido**: campos faltantes o valores fuera de enum.
-   - **Índice desincronizado**: nodo en `sessions/` sin entry en `index.md`, o viceversa.
+   - **Índice desincronizado**: nodo en `contexto/` o `sessions/` sin entry en `index.md`, o viceversa.
    - **Markdown links mal usados**: enlaces a nodos del wiki que usan `[text](path)` en lugar de `[[slug]]`.
 3. Devolver reporte markdown estructurado por categoría con sugerencia accionable por ítem.
 4. **NO modificar archivos.** Solo append de una entrada corta a `log.md` con conteos.
