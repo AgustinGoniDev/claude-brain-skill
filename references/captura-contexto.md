@@ -105,15 +105,29 @@ ahí, mostrándole qué dedujiste.
 
 Al cerrar el área, escribí el archivo en `{{WIKI_DIR}}/contexto/` y decilo en voz alta.
 
-Frontmatter mínimo:
+**El frontmatter es el mismo que el de cualquier nodo del wiki**, con `type: contexto`. Si le ponés
+menos campos, el propio `lint` te lo va a reportar como frontmatter inválido y los `[[wikilinks]]`
+entre archivos de contexto no van a resolver, porque resuelven contra `slug`.
 
 ```yaml
 ---
 type: contexto
-area: <el área del proyecto que corresponda>
-updated: AAAA-MM-DD
+area: <un área del proyecto>
+date: AAAA-MM-DD
+slug: <igual al nombre del archivo sin .md>
+title: "<título humano>"
+tags: [<libres, kebab-case>]
+status: active
+related:
+  - <slugs de los otros archivos de contexto>
+sources: []
+superseded_by: null
 ---
 ```
+
+Los archivos de contexto **no llevan fecha en el nombre**: son `que-hacemos.md`, no
+`2026-09-09-que-hacemos.md`. Describen lo que el negocio es, no lo que pasó un día. El campo `date`
+registra cuándo se escribió o actualizó.
 
 El cuerpo:
 

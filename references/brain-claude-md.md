@@ -38,9 +38,11 @@ en 3+ nodos.
 
 ## Frontmatter obligatorio en cada nodo
 
+Mismos campos para los dos tipos. Lo único que cambia es `type` y dónde vive el archivo.
+
 ```yaml
 ---
-type: session
+type: session                   # session | contexto
 area: <{{AREA_ENUM}}>
 date: YYYY-MM-DD
 slug: <slug-del-nombre-de-archivo-sin-fecha-ni-.md>
@@ -175,11 +177,7 @@ Cuando se invoca `/{{COMMAND_NAME}} lint`:
 4. **NO modificar archivos.** Solo append de una entrada corta a `log.md` con conteos.
 5. Append a `{{WIKI_DIR}}/log.md`: `## [fecha] lint | report` con conteo por categoría.
 
----
-
-## {{BACKEND_SECTION_TITLE}}
-
-{{BACKEND_SECTION_BODY}}
+{{BACKEND_SECTION}}
 
 ---
 

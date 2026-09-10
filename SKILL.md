@@ -116,7 +116,13 @@ Tomá el template de `references/brain-claude-md.md` y reemplazá todos los plac
 - `{{WIKI_DIR}}` → WIKI_DIR
 - `{{COMMAND_NAME}}` → COMMAND_NAME
 - `{{AREA_ENUM}}` → AREA_ENUM
-- `{{SECTION_*}}` → nombres de secciones según idioma
+- Los seis nombres de sección según idioma, **uno por uno y sin comodines**:
+  `{{SECTION_CONTEXT}}` · `{{SECTION_DECISIONS}}` · `{{SECTION_OUTPUT}}` · `{{SECTION_PENDING}}` ·
+  `{{SECTION_CROSS_REFS}}` · `{{SECTION_SOURCES}}`
+- `{{SECTION_TITLE}}` → **no es un nombre de sección.** Marca dónde va el título del nodo dentro del
+  ejemplo de cuerpo. Reemplazalo por el texto literal `título del nodo`, para que el esquema generado
+  lea `# <título del nodo>`. Si lo tratás como los anteriores, el esquema termina diciendo que cada
+  nodo se titula "Contexto"
 - `{{SOURCE_PREFIX}}` → según backend:
   - A (Notion): `notion`
   - B (archivos): `repo`
@@ -127,16 +133,27 @@ Tomá el template de `references/brain-claude-md.md` y reemplazá todos los plac
   - B: "Si la pregunta depende del contenido actual de un archivo del repo, leelo directamente con Read. El wiki guarda punteros, no copias."
   - C: "Si la pregunta depende de contenido fresco de [nombre herramienta], consultala directamente. El wiki guarda punteros, no copias del contenido."
   - D: "Respondé exclusivamente desde los nodos del wiki. Si el contenido no está en el wiki, decilo explícitamente."
-- `{{BACKEND_SECTION_TITLE}}` → según backend:
-  - A: "Integración con Notion"
-  - B: "Integración con archivos del repo"
-  - C: "Integración con [nombre herramienta]"
-  - D: *(omitir esta sección completa)*
-- `{{BACKEND_SECTION_BODY}}` → según backend:
-  - A: "Notion es la fuente de verdad del proyecto. Los nodos referencian páginas de Notion con IDs cortos definidos en `{{WIKI_DIR}}/sources.md`. Claude **debe** hacer `mcp__notion__notion-fetch` con la URL correspondiente cuando la query depende del contenido fresco de una página. El resumen cache en `sources.md` solo sirve para decidir si vale la pena hacer fetch."
-  - B: "Los archivos del repo son la fuente de verdad. Los nodos referencian archivos con `repo:<path>` en el frontmatter. Cuando una query depende del contenido actual de un archivo, Claude lo lee directamente con Read. El wiki no duplica el contenido de los archivos — guarda punteros."
-  - C: "[Instrucciones de integración provistas por el usuario]"
-  - D: *(omitir)*
+- `{{BACKEND_SECTION}}` → **el bloque entero**, separador y título incluidos, o nada.
+
+  Con backend **D no hay sección de integración**: reemplazá el placeholder por **string vacío**.
+  No lo dejes como título sin cuerpo — un `##` colgado en el esquema generado es basura que después
+  el usuario lee y no entiende.
+
+  Para A, B y C, el bloque completo es:
+
+  ````
+  ---
+
+  ## <título según backend>
+
+  <cuerpo según backend>
+  ````
+
+  | Backend | Título | Cuerpo |
+  |---|---|---|
+  | A | Integración con Notion | Notion es la fuente de verdad del proyecto. Los nodos referencian páginas de Notion con IDs cortos definidos en `{{WIKI_DIR}}/sources.md`. Claude **debe** hacer `mcp__notion__notion-fetch` con la URL correspondiente cuando la query depende del contenido fresco de una página. El resumen cache en `sources.md` solo sirve para decidir si vale la pena hacer fetch. |
+  | B | Integración con archivos del repo | Los archivos del repo son la fuente de verdad. Los nodos referencian archivos con `repo:<path>` en el frontmatter. Cuando una query depende del contenido actual de un archivo, Claude lo lee directamente con Read. El wiki no duplica el contenido — guarda punteros. |
+  | C | Integración con [nombre herramienta] | Las instrucciones de integración que dio el usuario. |
 - `{{LEGACY_NOTE}}` → según HAS_LEGACY:
   - true: "**NUNCA** tocar los archivos de sesiones legacy marcados como 'histórico inmutable' en `{{WIKI_DIR}}/sources.md`. Son histórico congelado. Nuevas sesiones van SOLO a `{{WIKI_DIR}}/sessions/`."
   - false: *(string vacío)*
